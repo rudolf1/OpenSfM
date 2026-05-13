@@ -15,7 +15,9 @@ class OpenSfMConfig:
     # Treat images from unknown camera models as coming from different cameras
     unknown_camera_models_are_different: bool = False
     default_focal_prior: float = 0.85
-
+    default_projection: str = "perspective"
+    incremental: bool = False
+    
     ##################################
     # Params for features
     ##################################
@@ -91,6 +93,9 @@ class OpenSfMConfig:
     lowes_ratio: float = 0.8
     # FLANN, BRUTEFORCE, or WORDS
     matcher_type: str = "FLANN"
+
+    matching_limit: int = None
+    
     # Match symmetrically or one-way
     symmetric_matching: bool = True
 

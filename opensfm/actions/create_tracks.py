@@ -3,7 +3,9 @@ from timeit import default_timer as timer
 
 from opensfm import io, tracking
 from opensfm.dataset_base import DataSetBase
+import logging
 
+logger: logging.Logger = logging.getLogger(__name__)
 
 def run_dataset(data: DataSetBase) -> None:
     """Link matches pair-wise matches into tracks."""
@@ -15,6 +17,11 @@ def run_dataset(data: DataSetBase) -> None:
     features_end = timer()
     matches = tracking.load_matches(data, data.images())
     matches_end = timer()
+    logger.info("load_tracks_manager")
+    if data.config["incremental"]:
+        old_tracks_manager = data.load_tracks_manager()
+    else: 
+        old_tracks_manager = None
     tracks_manager = tracking.create_tracks_manager(
         features,
         colors,
@@ -25,6 +32,7 @@ def run_dataset(data: DataSetBase) -> None:
         depths,
         data.config["depth_is_radial"],
         data.config["depth_std_deviation_m_default"],
+        old_tracks_manager
     )
     tracks_end = timer()
     data.save_tracks_manager(tracks_manager)

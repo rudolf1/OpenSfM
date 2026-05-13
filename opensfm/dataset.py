@@ -369,6 +369,7 @@ class DataSet(DataSetBase):
 
     def save_matches(self, image: str, matches: Dict[str, NDArray]) -> None:
         self.io_handler.mkdir_p(self._matches_path())
+        write_blob(self, os.path.join(self._matches_path(), f"{image}_matches.json"), matches)
 
         with BytesIO() as buffer:
             with gzip.GzipFile(fileobj=buffer, mode="w") as fzip:
@@ -977,6 +978,37 @@ class UndistortedDataSet:
         with self.io_handler.open_wt(filename) as fout:
             io.json_dump(io.reconstructions_to_json(reconstruction), fout, minify=True)
 
+def write_blob(self: DataSet, fileName, obj):
+    import os
+    import io
+    import json
+
+    class NumpyEncoder(json.JSONEncoder):
+        def default(self, obj):
+            if isinstance(obj, np.ndarray):
+                return [v for v in obj.tolist()]
+            if isinstance(obj, dict):
+                return [[k, v] for k, v in obj.items()]
+            if isinstance(obj, tuple):
+                return list(obj)
+            return super().default(obj)
+
+    # Process the object to ensure all dictionary keys are strings
+    def process_object(obj):
+        if isinstance(obj, dict):
+            return {str(k): process_object(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [process_object(item) for item in obj]
+        elif isinstance(obj, tuple):
+            return list(obj)
+        else:
+            return obj
+
+    processed_obj = process_object(obj)
+    
+    # print("Saving to", os.path.join(self.data_path, f"{fileName}.json"))
+    with self.io_handler.open_wt(fileName) as fout:
+        json.dump(processed_obj, fout, cls=NumpyEncoder, indent=1)
 
 def invent_reference_from_gps_and_gcp(
     data: DataSetBase, images: Optional[List[str]] = None

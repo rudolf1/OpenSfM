@@ -744,6 +744,7 @@ def resect(
         report["shots"] = list(new_shots)
         return True, new_shots, report
     else:
+        report[f"reason_{shot_id}"] = f"ninliers >= min_inliers, {ninliers} >= {min_inliers} false"
         return False, set(), report
 
 
@@ -1242,7 +1243,7 @@ def remove_outliers(
             if lm.number_of_observations() < 2:
                 reconstruction.map.remove_landmark(lm)
 
-    logger.info("Removed outliers: {}".format(len(outliers)))
+    logger.info("Removed outliers: {}, tr {}".format(len(outliers), threshold_sqr))
     return len(outliers)
 
 
@@ -1421,14 +1422,13 @@ def grow_reconstruction(
 
     camera_priors = data.load_camera_models()
     rig_camera_priors = data.load_rig_cameras()
-
+    print('Grow start')
     paint_reconstruction(data, tracks_manager, reconstruction)
     align_reconstruction(reconstruction, gcp, config)
 
     bundle(reconstruction, camera_priors, rig_camera_priors, None, config)
-    remove_outliers(reconstruction, config)
+    # remove_outliers(reconstruction, config)
     paint_reconstruction(data, tracks_manager, reconstruction)
-
     should_bundle = ShouldBundle(data, reconstruction)
     should_retriangulate = ShouldRetriangulate(data, reconstruction)
     while True:
@@ -1538,6 +1538,7 @@ def grow_reconstruction(
     bundle(reconstruction, camera_priors, rig_camera_priors, gcp, config)
     remove_outliers(reconstruction, config)
     paint_reconstruction(data, tracks_manager, reconstruction)
+    print('Grow end')
     return reconstruction, report
 
 

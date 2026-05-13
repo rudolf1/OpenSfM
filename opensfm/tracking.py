@@ -53,6 +53,7 @@ def load_features(
 def load_matches(
     dataset: DataSetBase, images: t.List[str]
 ) -> t.Dict[t.Tuple[str, str], t.List[t.Tuple[int, int]]]:
+    logger.info("Load matches")
     matches = {}
     for im1 in images:
         try:
@@ -75,9 +76,10 @@ def create_tracks_manager(
     depths: t.Dict[str, np.ndarray],
     depth_is_radial: bool = True,
     depth_std_deviation: float = 1.0,
+    old_tracks_manager: TracksManager = None
 ) -> TracksManager:
     """Link matches into tracks."""
-    logger.debug("Merging features onto tracks")
+    logger.info("Merging features onto tracks")
     uf = UnionFind()
     for im1, im2 in matches:
         for f1, f2 in matches[im1, im2]:
@@ -93,14 +95,29 @@ def create_tracks_manager(
 
     tracks = [t for t in sets.values() if _good_track(t, min_length)]
 
+    sortedTracks = [sorted(v, key=lambda x: x[1], reverse=True) for v in sets.values() ]
+    sortedTracks = sorted(sortedTracks)
+
+    pre_tracks = {}
+    if not old_tracks_manager is None:
+        logger.info("Extracting old tracks")
+        shot_ids = old_tracks_manager.get_shot_ids()
+        for shot_id in shot_ids:
+            observations = old_tracks_manager.get_shot_observations(shot_id)
+            for track_id, obs in observations.items():
+                pre_tracks[(shot_id, obs.id)] = track_id
+
+
     NO_VALUE = pymap.Observation.NO_SEMANTIC_VALUE
     tracks_manager = pymap.TracksManager()
     num_observations = 0
     num_depth_priors = 0
-    for track_id, track in enumerate(tracks):
+    logger.info("Tracks merged")
+    for track_id, track in enumerate(sortedTracks):
         for image, featureid in track:
             if image not in features:
                 continue
+            track_id = pre_tracks.get((image, featureid), track_id)
             x, y, s = features[image][featureid]
             r, g, b = colors[image][featureid]
             segmentation, instance = (

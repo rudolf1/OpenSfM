@@ -161,18 +161,23 @@ def read_images(
     full_queue_timeout = 600
     for image in images:
         logger.info(f"Reading data for image {image} (queue-size={queue.qsize()})")
-        image_array = data.load_image(image)
-        if data.config["features_bake_segmentation"]:
-            segmentation_array = data.load_segmentation(image)
-            instances_array = data.load_instances(image)
+        if not data.features_exist(image):
+            image_array = data.load_image(image)
+            if data.config["features_bake_segmentation"]:
+                segmentation_array = data.load_segmentation(image)
+                instances_array = data.load_instances(image)
+            else:
+                segmentation_array, instances_array = None, None
+            args = image, image_array, segmentation_array, instances_array, data, force
+            queue.put(args, block=True, timeout=full_queue_timeout)
         else:
-            segmentation_array, instances_array = None, None
-        args = image, image_array, segmentation_array, instances_array, data, force
-        queue.put(args, block=True, timeout=full_queue_timeout)
+            logger.info(f"Features already exists {image}")
+
         counter.increment()
         if counter.value() == expected:
             logger.info("Finished reading images")
             queue.put(None)
+
 
 
 def run_detection(queue: queue.Queue):

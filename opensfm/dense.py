@@ -128,10 +128,11 @@ def compute_depthmap(arguments):
     neighbor_ids = [i.id for i in neighbors[1:]]
     data.save_raw_depthmap(shot.id, depth, plane, score, nghbr, neighbor_ids)
 
+    image = data.load_undistorted_image(shot.id)
+    image = scale_down_image(image, depth.shape[1], depth.shape[0])
+    ply = depthmap_to_ply(shot, depth, image)
+
     if data.config["depthmap_save_debug_files"]:
-        image = data.load_undistorted_image(shot.id)
-        image = scale_down_image(image, depth.shape[1], depth.shape[0])
-        ply = depthmap_to_ply(shot, depth, image)
         with io.open_wt(data.depthmap_file(shot.id, "raw.npz.ply")) as fout:
             fout.write(ply)
 

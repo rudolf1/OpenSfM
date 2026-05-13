@@ -18,6 +18,7 @@ SEGMENTATION_IN_DESCRIPTOR_MULT = (
 
 class FeatureLoader:
     def clear_cache(self) -> None:
+        logger.warning("FeatureLoader cache clean")
         self.load_mask.cache_clear()
         self.load_points_colors_segmentations_instances.cache_clear()
         self._load_all_data_unmasked.cache_clear()

@@ -136,6 +136,7 @@ def save_matches(
     """
     images_ref_set = set(images_ref)
     matches_per_im1 = {im: {} for im in images_ref}
+    matched_pairs = {k: v for k, v in sorted(matched_pairs.items(), key=lambda item: item[0])}
     for (im1, im2), m in matched_pairs.items():
         if im1 in images_ref_set:
             matches_per_im1[im1][im2] = m
@@ -356,6 +357,7 @@ def _match_descriptors_impl(
     features_data2 = feature_loader.instance.load_all_data(
         data, im2, masked=True, segmentation_in_descriptor=segmentation_in_descriptor
     )
+    logger.debug("Data loaded")
     if (
         features_data1 is None
         or len(features_data1.points) < 2
@@ -373,6 +375,7 @@ def _match_descriptors_impl(
     if matcher_type == "WORDS":
         words1 = feature_loader.instance.load_words(data, im1, masked=True)
         words2 = feature_loader.instance.load_words(data, im2, masked=True)
+        logger.debug("Words loaded")
         if words1 is None or words2 is None:
             return dummy_ret
 
@@ -392,7 +395,7 @@ def _match_descriptors_impl(
                 words2,
                 overriden_config,
             )
-
+        logger.debug("Words matched")
     elif matcher_type == "FLANN":
         f1 = feature_loader.instance.load_features_index(
             data,
@@ -400,6 +403,7 @@ def _match_descriptors_impl(
             masked=True,
             segmentation_in_descriptor=segmentation_in_descriptor,
         )
+        logger.debug("Index loaded")
         if not f1:
             return dummy_ret
         feat_data_index1, index1 = f1
@@ -418,7 +422,7 @@ def _match_descriptors_impl(
             descriptors2 = feat_data_index2.descriptors
             if descriptors1 is None or descriptors2 is None:
                 return dummy_ret
-
+            logger.debug("load_features_index finished")
             matches = match_flann_symmetric(
                 descriptors1,
                 index1,
@@ -426,8 +430,10 @@ def _match_descriptors_impl(
                 index2,
                 overriden_config,
             )
+            logger.debug("Symmetric flann finished")
         else:
             matches = match_flann(index1, d2, overriden_config)
+            logger.debug("Asymmetric flann finished")
     elif matcher_type == "BRUTEFORCE":
         if symmetric_matching:
             matches = match_brute_force_symmetric(d1, d2, overriden_config)

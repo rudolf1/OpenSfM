@@ -617,8 +617,9 @@ def match_candidates_from_metadata(
     images_ref.sort()
 
     if (
-        max_distance
-        == gps_neighbors
+        # max_distance
+        # == 
+        gps_neighbors
         == time_neighbors
         == order_neighbors
         == bow_neighbors
@@ -633,6 +634,7 @@ def match_candidates_from_metadata(
         o = set()
         b = set()
         v = set()
+        # print("All pairs")
         pairs = {sorted_pair(i, j) for i in images_ref for j in images_cand if i != j}
     else:
         d = match_candidates_by_distance(
@@ -666,7 +668,18 @@ def match_candidates_from_metadata(
             vlad_other_cameras,
             {},
         )
+
+        # print("Flag max_distance", max_distance)
+        # print("Flag gps_neighbors", gps_neighbors)
+        # print("Flag time_neighbors", time_neighbors)
+        # print("Flag order_neighbors", order_neighbors)
+        # print("Flag bow_neighbors", bow_neighbors)
+        # print("Flag vlad_neighbors", vlad_neighbors)
+        # print("Flag graph_rounds", graph_rounds)
+        # print("Some logic","d ", d ,"g ", g ,"t ", t ,"o ", o ,"set(b) ", set(b) ,"set(v)", set(v))
         pairs = d | g | t | o | set(b) | set(v)
+    # print("Before ordered", pairs)
+    # print("Inputs", images_ref, images_cand)
 
     pairs = ordered_pairs(pairs, images_ref)
 
@@ -801,7 +814,7 @@ def ordered_pairs(
         per_image[im2].append(im1)
 
     ordered = set()
-    remaining = set(images_ref)
+    remaining = sorted(set(images_ref), reverse=True)
     if len(remaining) > 0:
         next_image = remaining.pop()
         while next_image:
@@ -816,4 +829,7 @@ def ordered_pairs(
 
             if not next_image and remaining:
                 next_image = remaining.pop()
+    ordered = [sorted(x, reverse=True) for x in ordered]
+    ordered = sorted(ordered)
+    # print("Pairs", ordered)
     return list(ordered)

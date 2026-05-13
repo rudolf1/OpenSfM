@@ -18,7 +18,6 @@ logger: logging.Logger = logging.getLogger(__name__)
 inch_in_mm = 25.4
 cm_in_mm = 10
 um_in_mm = 0.001
-default_projection = "perspective"
 maximum_altitude = 1e4
 
 
@@ -695,7 +694,7 @@ def default_calibration(data: DataSetBase) -> Dict[str, Any]:
 
 def calibration_from_metadata(metadata, data: DataSetBase) -> Dict[str, Any]:
     """Finds the best calibration in one of the calibration sources."""
-    pt = metadata.get("projection_type", default_projection).lower()
+    pt = metadata.get("projection_type", data.config['default_projection']).lower()
     if (
         pt == "brown"
         or pt == "fisheye_opencv"
@@ -729,7 +728,7 @@ def camera_from_exif_metadata(
     """
 
     calib = calibration_func(metadata, data)
-    calib_pt = calib.get("projection_type", default_projection).lower()
+    calib_pt = calib.get("projection_type", data.config['default_projection']).lower()
 
     camera = None
     if calib_pt == "perspective":

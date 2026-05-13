@@ -20,12 +20,12 @@ def run_dataset(data: DataSetBase) -> None:
 
 def write_report(data: DataSetBase, wall_time: float) -> None:
     image_reports = []
-    for image in data.images():
-        try:
-            txt = data.load_report("features/{}.json".format(image))
-            image_reports.append(io.json_loads(txt))
-        except IOError:
-            logger.warning("No feature report image {}".format(image))
+    # for image in data.images():
+    #     try:
+    #         txt = data.load_report("features/{}.json".format(image))
+    #         image_reports.append(io.json_loads(txt))
+    #     except IOError:
+    #         logger.warning("No feature report image {}".format(image))
 
     report = {"wall_time": wall_time, "image_reports": image_reports}
     data.save_report(io.json_dumps(report), "features.json")

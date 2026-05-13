@@ -2,6 +2,10 @@
 
 """Auto-calibrate a camera by reconstructing a dataset iteratively."""
 
+from os.path import abspath, join, dirname
+import sys
+sys.path.insert(0, "/source/OpenSfM")
+
 import argparse
 import os
 import subprocess
@@ -56,14 +60,19 @@ def main():
     if args.remove_previous:
         remove_previous_workdir(workdir)
 
-    camera_models = None
     prev_path = args.dataset
+    camera_models = None
+
     for i in range(args.iterations):
         print("Stating iteration {}".format(i))
         current_path = pj(workdir, 'iteration_{}'.format(i))
         init_dataset(prev_path, current_path, camera_models)
         run_dataset(current_path, args.opensfm_path)
-        camera_models = get_optimized_cameras(current_path)
+        try:
+            camera_models = get_optimized_cameras(current_path)
+        except Exception as e:
+            raise BaseException("Reconstruction failed in iteration {}: {}".format(i, e)) from e
+            # continue
         prev_path = current_path
     current_path = pj(workdir, 'result')
     init_dataset(prev_path, current_path, camera_models)
@@ -88,8 +97,9 @@ def init_dataset(src, dst, camera_models):
     io.mkdir_p(dst)
 
     if camera_models:
-        data = dataset.DataSet(dst)
-        data.save_camera_models_overrides(camera_models)
+        with io.open_wt(os.path.join(dst, 'camera_models_overrides.json')) as fout:
+            obj = io.cameras_to_json(camera_models)
+            io.json_dump(obj, fout)
     else:
         filenames.append('camera_models_overrides.json')
 
@@ -125,11 +135,11 @@ def init_config(src, dst):
 def run_dataset(path, opensfm_path):
     cmd = pj(opensfm_path, 'bin', 'opensfm')
 
-    subprocess.call([python, cmd, 'extract_metadata', path])
-    subprocess.call([python, cmd, 'detect_features', path])
-    subprocess.call([python, cmd, 'match_features', path])
-    subprocess.call([python, cmd, 'create_tracks', path])
-    subprocess.call([python, cmd, 'reconstruct', path])
+    subprocess.call([cmd, 'extract_metadata', path])
+    subprocess.call([cmd, 'detect_features', path])
+    subprocess.call([cmd, 'match_features', path])
+    subprocess.call([cmd, 'create_tracks', path])
+    subprocess.call([cmd, 'reconstruct', path])
 
 
 def get_optimized_cameras(path):
